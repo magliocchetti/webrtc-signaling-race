@@ -1,5 +1,6 @@
 // Page wiring: camera, signaling socket, and the RTCPeerConnection lifecycle.
 import { createNegotiator } from './negotiation.js';
+import { watchQuality } from './stats.js';
 
 const params = new URLSearchParams(location.search);
 const room = params.get('room') || 'demo';
@@ -8,7 +9,7 @@ const delay = Number(params.get('delay')) || 0;
 const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }]; // public STUN only
 
 const $ = (id) => document.getElementById(id);
-let localStream, pc, negotiator, polite;
+let localStream, pc, negotiator, polite, startedAt, stopQuality;
 
 $('mode').textContent = `mode: ${mode} · signaling delay: ${delay} ms · room: ${room}`;
 
@@ -27,16 +28,23 @@ function showState() {
 }
 
 function startPeer(isCaller) {
+  startedAt = performance.now();
   pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
   negotiator = createNegotiator({ pc, send, polite, mode, log });
   pc.ontrack = ({ streams }) => { $('remote').srcObject = streams[0]; };
-  pc.onconnectionstatechange = pc.oniceconnectionstatechange = pc.onsignalingstatechange = showState;
+  pc.oniceconnectionstatechange = pc.onsignalingstatechange = showState;
+  pc.onconnectionstatechange = () => {
+    showState();
+    if (pc.connectionState === 'connected') log(`connected in ${Math.round(performance.now() - startedAt)} ms`);
+  };
+  stopQuality = watchQuality(pc, $('quality'));
   for (const track of localStream.getTracks()) pc.addTrack(track, localStream);
   if (isCaller) negotiator.start();
   showState();
 }
 
 function closePeer() {
+  stopQuality?.();
   pc?.close();
   pc = negotiator = null;
   $('remote').srcObject = null;
@@ -45,6 +53,8 @@ function closePeer() {
 
 localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
 $('local').srcObject = localStream;
+// Time to first remote frame: what a viewer actually feels when joining.
+$('remote').onloadeddata = () => log(`first remote frame after ${Math.round(performance.now() - startedAt)} ms`);
 
 const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/?room=${encodeURIComponent(room)}&delay=${delay}`;
 const ws = new WebSocket(wsUrl);

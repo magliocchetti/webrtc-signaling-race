@@ -58,6 +58,20 @@ Refresh either tab to test rejoining.
 
 Both tabs should use the same `mode` and `delay`. Use `?room=name` to run separate calls.
 
+## Live call quality
+
+Under the state line the page shows numbers from `getStats()`, refreshed every second
+([`public/stats.js`](public/stats.js)), and the log records **time to connect** and
+**time to first remote frame**, which is what a viewer actually feels when joining:
+
+- `rttMs`: round-trip time on the selected candidate pair, and `path` (host, srflx or relay on each side).
+- `outKbps`: the bandwidth estimate for sending; `videoKbps`, `fps` and `resolution` for what arrives.
+- `lossPct`, `jitterMs`: packet loss and jitter over the last second.
+- `bufferMs`: how long frames waited in the jitter buffer, the receiver's share of glass-to-glass latency.
+- `freezes`: video freezes seen by the receiver.
+
+`summarize()` is a pure function of the stats report, so it is unit tested without a browser.
+
 ## Tests
 
 ```bash
@@ -69,11 +83,13 @@ npm test
   the fixed one buffers them, keeps arrival order and resolves offer collisions.
 - `test/server.test.js` starts the real server and checks room roles, relaying,
   and that the delay knob makes candidates overtake the description.
+- `test/stats.test.js` checks the quality summary: path, RTT, bitrate, loss and jitter buffer delay.
 
 ## Files
 
 - `server.js`: serves the page and relays JSON between the two peers of a room.
 - `public/negotiation.js`: naive vs fixed signaling handling (the interesting part).
+- `public/stats.js`: live call quality from `getStats()`.
 - `public/app.js`: camera, WebSocket and `RTCPeerConnection` lifecycle.
 - `public/index.html`: two videos, the connection state and a log.
 
@@ -85,8 +101,8 @@ npm test
 - **ICE restart** on `connectionState === 'failed'` instead of waiting for a full rejoin.
 - Authenticated signaling, room limits and timeouts for peers that vanish without closing
   the socket.
-- Metrics from `getStats()` (time to connect, candidate pair type, packet loss) to catch
-  regressions like this one before users do.
+- Ship the same `getStats()` numbers to a metrics backend, with time to connect and time
+  to first frame per session, to catch regressions like this one before users do.
 
 ## License
 
