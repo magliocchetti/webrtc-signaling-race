@@ -1,0 +1,17 @@
+{
+  "name": "webrtc-signaling-race",
+  "version": "1.0.0",
+  "description": "Minimal WebRTC 1:1 call reproducing a signaling race (ICE candidates vs. setRemoteDescription) and fixing it with perfect negotiation.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

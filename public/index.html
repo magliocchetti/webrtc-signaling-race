@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebRTC signaling race</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; margin: 16px; }
+    video { width: 48%; max-width: 480px; background: #111; border-radius: 6px; }
+    #state { font-weight: 600; margin: 8px 0; }
+    #log { font: 12px ui-monospace, monospace; max-height: 40vh; overflow: auto; }
+    .error { color: #c62828; }
+    a { margin-right: 12px; }
+  </style>
+</head>
+<body>
+  <div id="mode"></div>
+  <nav>
+    <a href="?mode=naive">naive</a>
+    <a href="?mode=naive&delay=1500">naive + delay (bug)</a>
+    <a href="?mode=fixed">fixed</a>
+    <a href="?mode=fixed&delay=1500">fixed + delay</a>
+  </nav>
+  <div id="state"></div>
+  <video id="local" autoplay playsinline muted></video>
+  <video id="remote" autoplay playsinline></video>
+  <div id="log"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
